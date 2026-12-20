@@ -295,3 +295,38 @@
 		});
 	});
 })();
+
+/* Màn chờ có logo: page loader (only if the page is slow) + logo placeholder on photos still loading. */
+( function () {
+	var b = document.body;
+	if ( ! b ) return;
+	function done() { b.classList.add( 'kc-loaded' ); }
+	if ( document.readyState === 'complete' ) done(); else { window.addEventListener( 'load', done ); setTimeout( done, 4000 ); }
+	window.addEventListener( 'pageshow', function () { b.classList.remove( 'kc-leaving' ); done(); } );
+
+	if ( b.classList.contains( 'kc-pl-on' ) ) {
+		document.addEventListener( 'click', function ( e ) {
+			var a = e.target.closest && e.target.closest( 'a[href]' );
+			if ( ! a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank' || a.hasAttribute( 'download' ) ) return;
+			var u;
+			try { u = new URL( a.href, location.href ); } catch ( err ) { return; }
+			if ( u.origin !== location.origin || ( u.pathname === location.pathname && u.search === location.search ) ) return;
+			if ( /\.(jpe?g|png|webp|gif|svg|pdf|zip)$/i.test( u.pathname ) ) return;
+			// Wait for every click handler (lightbox, concept photo frame) — they cancel the click when they handle it.
+			setTimeout( function () { if ( ! e.defaultPrevented ) b.classList.add( 'kc-leaving' ); }, 0 );
+		} );
+	}
+
+	if ( b.classList.contains( 'kc-ph-on' ) ) {
+		var imgs = document.querySelectorAll( '.elementor img' );
+		Array.prototype.forEach.call( imgs, function ( img ) {
+			if ( img.closest( '[data-elementor-type="header"],[data-elementor-type="footer"],.elementor-lightbox,.kc-loader' ) ) return;
+			if ( img.complete && img.naturalWidth ) return;
+			var w = parseInt( img.getAttribute( 'width' ) || '0', 10 );
+			if ( w && w < 80 ) return;
+			img.classList.add( 'kc-img-wait' );
+			img.addEventListener( 'load', function () { img.classList.remove( 'kc-img-wait' ); img.classList.add( 'kc-img-in' ); }, { once: true } );
+			img.addEventListener( 'error', function () { img.classList.remove( 'kc-img-wait' ); }, { once: true } );
+		} );
+	}
+} )();

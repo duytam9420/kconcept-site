@@ -286,3 +286,22 @@ select.kc-form__input { appearance: auto; }
 .kc-price__link2 { color: var(--kc-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .kc-price__link2:hover, .kc-price__link2:focus-visible { color: var(--kc-ink); }
 @media (max-width: 767px) { .kc-price--full .kc-price__tier { padding: 28px 20px 22px; } }
+
+/* ---------- Màn chờ có logo (Site Settings → Màn chờ (K concept)) ---------- */
+.kc-loader{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+	background:var(--kc-pl-bg,#F6F1E9);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease,visibility .35s ease}
+.kc-js body:not(.kc-loaded) .kc-loader{animation:kc-loader-in .3s ease var(--kc-pl-delay,.4s) forwards}
+body.kc-loaded .kc-loader{animation:none}
+body.kc-leaving .kc-loader{opacity:1;visibility:visible;pointer-events:auto;transition-delay:.12s}
+@keyframes kc-loader-in{to{opacity:1;visibility:visible;pointer-events:auto}}
+.kc-loader__logo{width:var(--kc-pl-size,72px);aspect-ratio:1;background:var(--kc-pl-logo) center/contain no-repeat;animation:kc-pulse 1.5s ease-in-out infinite}
+.kc-loader__bar{position:relative;width:calc(var(--kc-pl-size,72px) * 1.6);height:2px;overflow:hidden;background:rgba(122,106,85,.18)}
+.kc-loader__bar::after{content:"";position:absolute;inset:0 auto 0 0;width:40%;background:var(--kc-pl-bar,#7A6A55);animation:kc-bar 1.2s ease-in-out infinite}
+@keyframes kc-pulse{0%,100%{opacity:.45;transform:scale(.95)}50%{opacity:1;transform:scale(1)}}
+@keyframes kc-bar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+.kc-ph-on img.kc-img-wait{background-color:var(--kc-ph-bg,#EFE6D8);background-image:var(--kc-ph-logo);background-repeat:no-repeat;
+	background-position:center;background-size:var(--kc-ph-size,44px);animation:kc-ph 1.5s ease-in-out infinite}
+@keyframes kc-ph{0%,100%{opacity:var(--kc-ph-opacity,.55)}50%{opacity:1}}
+.kc-ph-on img.kc-img-in{animation:kc-img-in .45s ease}
+@keyframes kc-img-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.kc-loader__logo,.kc-loader__bar::after,.kc-ph-on img.kc-img-wait{animation:none}.kc-ph-on img.kc-img-in{animation:none}}
