@@ -139,6 +139,20 @@ html.kc-cgal-open, html.kc-cgal-open body { overflow: hidden; }
 .kc-cgal__item:hover img { transform: scale(1.03); }
 @media (max-width: 1024px) { .kc-cgal { --kc-cols: 3; } }
 @media (max-width: 767px) { .kc-cgal { --kc-cols: 2; --kc-gap: 8px; } .kc-cgal__inner { padding: 0 14px 28px; } .kc-cgal__title { font-size: 24px; } .kc-cgal__bar { padding: 12px 0; } }
+/* "Mở ống kính": glass frame over the blurred page, photos rise in as the aperture opens */
+/* Light blur: the price page stays readable behind; the photos sit in a centred column, the page shows on both sides */
+.kc-cgal--lens { background-color: rgba(246, 241, 233, .28); -webkit-backdrop-filter: blur(var(--kc-blur, 5px)); backdrop-filter: blur(var(--kc-blur, 5px)); cursor: zoom-out; }
+.kc-cgal--lens .kc-cgal__inner { max-width: 1120px; padding: 0 0 48px; }
+.kc-cgal--lens .kc-cgal__bar, .kc-cgal--lens .kc-cgal__grid { cursor: auto; }
+.kc-cgal--lens .kc-cgal__bar { background: rgba(246, 241, 233, .82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); margin: 0 0 12px; padding: 14px 18px; border-radius: 0 0 14px 14px; box-shadow: 0 8px 24px rgba(28, 26, 23, .08); }
+.kc-cgal--lens .kc-cgal__item { box-shadow: 0 10px 30px rgba(28, 26, 23, .12); }
+.kc-cgal--lens.is-opening::before { content: ""; position: fixed; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(circle at var(--kc-cx, 50%) var(--kc-cy, 50%), rgba(28, 26, 23, .08) 0, rgba(28, 26, 23, .35) 75%); animation: kc-cgal-shade var(--kc-ms, 900ms) ease-in both; }
+@keyframes kc-cgal-shade { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+.kc-cgal--lens.is-opening .kc-cgal__item { animation: kc-cgal-rise .6s cubic-bezier(.22, .8, .2, 1) both; animation-delay: calc(380ms + var(--i, 0) * 40ms); }
+@keyframes kc-cgal-rise { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (max-width: 1200px) { .kc-cgal--lens .kc-cgal__inner { margin: 0 40px; } }
+@media (max-width: 767px) { .kc-cgal--lens .kc-cgal__inner { margin: 0 22px; padding-bottom: 32px; } .kc-cgal--lens .kc-cgal__bar { padding: 12px 14px; } }
+@media (prefers-reduced-motion: reduce) { .kc-cgal--lens.is-opening .kc-cgal__item, .kc-cgal--lens.is-opening::before { animation: none; display: none; } }
 .kc-price__concepts-note { flex-basis: 100%; margin: 2px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--kc-muted); }
 .kc-price__concepts-more { color: var(--kc-ink); text-decoration: underline; text-underline-offset: 3px; }
 .kc-price__concepts-more:hover { color: #8C7B65; }

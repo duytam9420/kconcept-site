@@ -202,9 +202,39 @@
 		var lb = document.querySelector('.elementor-lightbox'); // position: fixed, so offsetParent is always null
 		return !!(lb && getComputedStyle(lb).display !== 'none' && lb.getClientRects().length > 0);
 	}
+	/* "Mở ống kính": a six-blade aperture opens from the clicked concept name over the blurred page. */
+	var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	function irisFrames(cx, cy, R, steps) {
+		var out = [];
+		for (var n = 0; n <= steps; n++) {
+			var t = n / steps, r = R * t, rot = (-60 * (1 - t) - 90) * Math.PI / 180, pts = [];
+			for (var k = 0; k < 6; k++) {
+				var a = rot + k * Math.PI / 3;
+				pts.push((cx + r * Math.cos(a)).toFixed(1) + 'px ' + (cy + r * Math.sin(a)).toFixed(1) + 'px');
+			}
+			out.push({ clipPath: 'polygon(' + pts.join(',') + ')', offset: t });
+		}
+		return out;
+	}
+	function iris(frame, chip, opening) {
+		if (reduceMotion || frame.getAttribute('data-kc-fx') !== 'lens' || !frame.animate) return null;
+		var b = chip.getBoundingClientRect(), w = window.innerWidth, h = window.innerHeight;
+		var cx = Math.min(Math.max(b.left + b.width / 2, 0), w), cy = Math.min(Math.max(b.top + b.height / 2, 0), h);
+		var R = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) * 1.25;
+		var kf = irisFrames(cx, cy, R, 18);
+		if (!opening) kf = kf.reverse().map(function (f, i, a) { return { clipPath: f.clipPath, offset: i / (a.length - 1) }; });
+		var ms = +frame.getAttribute('data-kc-fx-ms') || 900;
+		frame.style.setProperty('--kc-cx', cx + 'px');
+		frame.style.setProperty('--kc-cy', cy + 'px');
+		frame.style.setProperty('--kc-ms', ms + 'ms');
+		frame.classList.toggle('is-opening', opening);
+		return frame.animate(kf, { duration: opening ? ms : ms * 0.6, easing: opening ? 'cubic-bezier(.7,0,.25,1)' : 'cubic-bezier(.6,0,.8,.3)' });
+	}
 	function closeFrame(fromHistory) {
 		if (!openFrame) return;
-		openFrame.hidden = true;
+		var frame = openFrame, anim = openChip ? iris(frame, openChip, false) : null;
+		var done = function () { frame.hidden = true; frame.classList.remove('is-opening'); };
+		if (anim) anim.onfinish = done; else done();
 		document.documentElement.classList.remove('kc-cgal-open');
 		var chip = openChip;
 		openFrame = openChip = null;
@@ -219,6 +249,8 @@
 		frame.scrollTop = 0;
 		document.documentElement.classList.add('kc-cgal-open');
 		openFrame = frame; openChip = chip;
+		var anim = iris(frame, chip, true);
+		if (anim) anim.onfinish = function () { frame.classList.remove('is-opening'); };
 		try { history.pushState({ kcGallery: frame.id }, ''); } catch (err) { /* ignore */ }
 		var btn = frame.querySelector('[data-kc-close]');
 		if (btn) btn.focus({ preventScroll: true });
@@ -228,6 +260,8 @@
 		if (e.defaultPrevented || e.button !== 0) return;
 		var close = e.target.closest && e.target.closest('[data-kc-close]');
 		if (close && openFrame && openFrame.contains(close)) { e.preventDefault(); closeFrame(); return; }
+		// A click on the empty space around the photos (the page showing on both sides) closes the frame too.
+		if (openFrame && (e.target === openFrame || e.target === openFrame.firstElementChild)) { closeFrame(); return; }
 		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		var chip = e.target.closest && e.target.closest('a[data-kc-gallery]');
 		if (chip && openFrameFor(chip)) e.preventDefault(); // without the frame the chip just opens the concept page
