@@ -196,6 +196,17 @@
 		scope.querySelectorAll('[data-kc-booking]').forEach(initBookingForm);
 	}
 
+	/* ---------- Bảng giá: concept chip opens that concept's photos in the Elementor lightbox ---------- */
+	document.addEventListener('click', function (e) {
+		if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		var chip = e.target.closest && e.target.closest('a[data-kc-gallery]');
+		if (!chip || !window.elementorFrontend) return; // no Elementor: the chip just opens the concept page
+		var first = document.querySelector('a[data-elementor-lightbox-slideshow="' + chip.getAttribute('data-kc-gallery') + '"]');
+		if (!first) return;
+		e.preventDefault();
+		first.click(); // Elementor's own lightbox picks up every slide with the same slideshow id
+	});
+
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { initAll(); initSticky(); });
 	else { initAll(); initSticky(); }
 

@@ -120,6 +120,9 @@ img { max-width: 100%; height: auto; }
 .kc-price__concepts-label { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--kc-muted); }
 .kc-price__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .kc-price__chips li { margin: 0; padding: 0; }
+.kc-price__concepts-note { flex-basis: 100%; margin: 2px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--kc-muted); }
+.kc-price__concepts-more { color: var(--kc-ink); text-decoration: underline; text-underline-offset: 3px; }
+.kc-price__concepts-more:hover { color: #8C7B65; }
 .kc-price__chip.kc-price__chip {
 	display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border: 1px solid var(--kc-line);
 	border-radius: 999px; background: var(--kc-paper); color: var(--kc-ink); font-size: 14px; line-height: 1.3;
