@@ -196,15 +196,56 @@
 		scope.querySelectorAll('[data-kc-booking]').forEach(initBookingForm);
 	}
 
-	/* ---------- Bảng giá: concept chip opens that concept's photos in the Elementor lightbox ---------- */
+	/* ---------- Bảng giá: concept chip opens a full-screen frame with every photo; a photo opens Elementor's lightbox ---------- */
+	var openFrame = null, openChip = null;
+	function lightboxOpen() {
+		var lb = document.querySelector('.elementor-lightbox'); // position: fixed, so offsetParent is always null
+		return !!(lb && getComputedStyle(lb).display !== 'none' && lb.getClientRects().length > 0);
+	}
+	function closeFrame(fromHistory) {
+		if (!openFrame) return;
+		openFrame.hidden = true;
+		document.documentElement.classList.remove('kc-cgal-open');
+		var chip = openChip;
+		openFrame = openChip = null;
+		if (!fromHistory && history.state && history.state.kcGallery) history.back();
+		if (chip) chip.focus({ preventScroll: true });
+	}
+	function openFrameFor(chip) {
+		var frame = document.getElementById(chip.getAttribute('data-kc-gallery'));
+		if (!frame) return false;
+		closeFrame(true);
+		frame.hidden = false;
+		frame.scrollTop = 0;
+		document.documentElement.classList.add('kc-cgal-open');
+		openFrame = frame; openChip = chip;
+		try { history.pushState({ kcGallery: frame.id }, ''); } catch (err) { /* ignore */ }
+		var btn = frame.querySelector('[data-kc-close]');
+		if (btn) btn.focus({ preventScroll: true });
+		return true;
+	}
 	document.addEventListener('click', function (e) {
-		if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		if (e.defaultPrevented || e.button !== 0) return;
+		var close = e.target.closest && e.target.closest('[data-kc-close]');
+		if (close && openFrame && openFrame.contains(close)) { e.preventDefault(); closeFrame(); return; }
+		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		var chip = e.target.closest && e.target.closest('a[data-kc-gallery]');
-		if (!chip || !window.elementorFrontend) return; // no Elementor: the chip just opens the concept page
-		var first = document.querySelector('a[data-elementor-lightbox-slideshow="' + chip.getAttribute('data-kc-gallery') + '"]');
-		if (!first) return;
-		e.preventDefault();
-		first.click(); // Elementor's own lightbox picks up every slide with the same slideshow id
+		if (chip && openFrameFor(chip)) e.preventDefault(); // without the frame the chip just opens the concept page
+	});
+	// Capture on window: runs before Elementor's own Escape handler closes its lightbox, so one Escape closes one layer.
+	window.addEventListener('keydown', function (e) {
+		if (e.key === 'Escape' && openFrame && !lightboxOpen()) closeFrame();
+	}, true);
+	// Phone "Back": closes the enlarged photo first, then the frame, and stays on the price page.
+	window.addEventListener('popstate', function () {
+		if (!openFrame) return;
+		if (lightboxOpen()) {
+			var x = document.querySelector('.elementor-lightbox .dialog-lightbox-close-button, .elementor-lightbox .dialog-close-button');
+			if (x) x.click();
+			try { history.pushState({ kcGallery: openFrame.id }, ''); } catch (err) { /* ignore */ }
+			return;
+		}
+		closeFrame(true);
 	});
 
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { initAll(); initSticky(); });

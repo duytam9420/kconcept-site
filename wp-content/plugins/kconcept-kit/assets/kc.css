@@ -120,6 +120,25 @@ img { max-width: 100%; height: auto; }
 .kc-price__concepts-label { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--kc-muted); }
 .kc-price__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .kc-price__chips li { margin: 0; padding: 0; }
+/* Bảng giá: full-screen frame with a concept's photos (above the page and the sticky bars, under Elementor's lightbox at 9999) */
+html.kc-cgal-open, html.kc-cgal-open body { overflow: hidden; }
+.kc-cgal { --kc-cols: 4; --kc-gap: 12px; position: fixed; inset: 0; z-index: 9990; overflow-y: auto; overscroll-behavior: contain; background: var(--kc-paper, #F6F1E9); -webkit-overflow-scrolling: touch; }
+.kc-cgal[hidden] { display: none; }
+.kc-cgal__inner { max-width: 1600px; margin: 0 auto; padding: 0 32px 40px; }
+.kc-cgal__bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0 16px; margin-bottom: 8px; background: inherit; background-color: var(--kc-paper, #F6F1E9); }
+.kc-cgal__heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; min-width: 0; }
+.kc-cgal__title { margin: 0; font-size: 32px; line-height: 1.15; color: var(--kc-ink); }
+.kc-cgal__count { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--kc-muted); }
+.kc-cgal__more { font-size: 14px; color: var(--kc-ink); text-decoration: underline; text-underline-offset: 3px; }
+.kc-cgal__more:hover { color: #8C7B65; }
+.kc-cgal__close.kc-cgal__close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--kc-line); border-radius: 999px; background: var(--kc-paper); color: var(--kc-ink); font-size: 26px; line-height: 1; cursor: pointer; }
+.kc-cgal__close.kc-cgal__close:hover, .kc-cgal__close.kc-cgal__close:focus-visible { background: var(--kc-beige); border-color: var(--kc-beige); }
+.kc-cgal__grid { column-count: var(--kc-cols); column-gap: var(--kc-gap); }
+.kc-cgal__item { display: block; position: relative; overflow: hidden; margin: 0 0 var(--kc-gap); break-inside: avoid; aspect-ratio: var(--kc-ar, 2 / 3); background: var(--kc-line); cursor: zoom-in; }
+.kc-cgal__item img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.kc-cgal__item:hover img { transform: scale(1.03); }
+@media (max-width: 1024px) { .kc-cgal { --kc-cols: 3; } }
+@media (max-width: 767px) { .kc-cgal { --kc-cols: 2; --kc-gap: 8px; } .kc-cgal__inner { padding: 0 14px 28px; } .kc-cgal__title { font-size: 24px; } .kc-cgal__bar { padding: 12px 0; } }
 .kc-price__concepts-note { flex-basis: 100%; margin: 2px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--kc-muted); }
 .kc-price__concepts-more { color: var(--kc-ink); text-decoration: underline; text-underline-offset: 3px; }
 .kc-price__concepts-more:hover { color: #8C7B65; }
