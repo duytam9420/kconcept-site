@@ -1,0 +1,211 @@
+/* K concept Kit — front-end behaviour for the custom Elementor widgets (no dependencies). */
+(function () {
+	'use strict';
+
+	var ajaxUrl = (window.KCKit && window.KCKit.ajax) || '/wp-admin/admin-ajax.php';
+
+	function setActive(tabs, btn) {
+		tabs.forEach(function (t) {
+			var on = t === btn;
+			t.classList.toggle('is-active', on);
+			t.setAttribute('aria-pressed', on ? 'true' : 'false');
+		});
+	}
+
+	/* ---------- Lưới concept: client-side filter ---------- */
+	function initConceptGrid(root) {
+		if (root.dataset.kcReady) return;
+		root.dataset.kcReady = '1';
+		var tabs = Array.prototype.slice.call(root.querySelectorAll('.kc-tab'));
+		var items = Array.prototype.slice.call(root.querySelectorAll('.kc-item'));
+		tabs.forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var f = btn.getAttribute('data-filter');
+				setActive(tabs, btn);
+				items.forEach(function (it) {
+					it.hidden = !(f === '*' || it.getAttribute('data-group') === f);
+				});
+			});
+		});
+	}
+
+	/* ---------- Lưới trang phục: AJAX filter + load more ---------- */
+	function initProductGrid(root) {
+		if (root.dataset.kcReady) return;
+		root.dataset.kcReady = '1';
+		var grid = root.querySelector('.kc-grid');
+		var more = root.querySelector('.kc-more__button');
+		var count = root.querySelector('.kc-more__count');
+		var tabs = Array.prototype.slice.call(root.querySelectorAll('.kc-tab'));
+		var counterTpl = root.getAttribute('data-counter') || '';
+		var busy = false;
+
+		function load(cat, page, append) {
+			if (busy) return;
+			busy = true;
+			root.classList.add('is-loading');
+			if (more) more.disabled = true;
+			var url = ajaxUrl + '?action=kc_products&post=' + encodeURIComponent(root.dataset.post) +
+				'&widget=' + encodeURIComponent(root.dataset.widget) + '&cat=' + encodeURIComponent(cat) + '&page=' + page;
+			(window.kcPreviewFetch || fetch)(url, { credentials: 'same-origin' })
+				.then(function (r) { return r.json(); })
+				.then(function (res) {
+					if (!res || !res.success) throw new Error('load failed');
+					var d = res.data;
+					if (append) grid.insertAdjacentHTML('beforeend', d.html);
+					else grid.innerHTML = d.html;
+					root.dataset.page = String(d.page);
+					root.dataset.cat = cat;
+					if (more) more.hidden = !d.has_more;
+					if (count && counterTpl) count.textContent = counterTpl.replace('{shown}', d.shown).replace('{total}', d.total);
+				})
+				.catch(function () {
+					if (count) count.textContent = 'Chưa tải được, vui lòng thử lại.';
+				})
+				.then(function () {
+					busy = false;
+					root.classList.remove('is-loading');
+					if (more) more.disabled = false;
+				});
+		}
+
+		tabs.forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var cat = btn.getAttribute('data-cat') || '';
+				setActive(tabs, btn);
+				load(cat, 1, false);
+				try {
+					var u = new URL(window.location.href);
+					if (cat) u.searchParams.set('danh-muc', cat); else u.searchParams.delete('danh-muc');
+					window.history.replaceState(null, '', u.toString());
+				} catch (e) {}
+			});
+		});
+		if (more) {
+			more.addEventListener('click', function () {
+				load(root.dataset.cat || '', (parseInt(root.dataset.page, 10) || 1) + 1, true);
+			});
+		}
+	}
+
+	/* ---------- Form đặt lịch ---------- */
+	function initBookingForm(form) {
+		if (form.dataset.kcReady) return;
+		form.dataset.kcReady = '1';
+		var service = form.querySelector('[name="service"]');
+		var ret = form.querySelector('[data-field="date_return"]');
+		var retInput = form.querySelector('[name="date_return"]');
+		var dateLabel = form.querySelector('[data-field="date"] .kc-form__label');
+		var dateInput = form.querySelector('[name="date"]');
+		var ok = form.querySelector('.kc-form__msg--ok');
+		var err = form.querySelector('.kc-form__msg--err');
+		var submit = form.querySelector('.kc-form__submit');
+		var source = form.querySelector('[name="source"]');
+		if (source) source.value = window.location.href.split('#')[0];
+
+		function syncService() {
+			var rent = service && service.value === 'thue-do';
+			if (ret) ret.hidden = !rent;
+			if (retInput) retInput.disabled = !rent;
+			if (dateLabel && dateLabel.firstChild) {
+				dateLabel.firstChild.nodeValue = (rent ? form.dataset.labelPick : form.dataset.labelDate) + (dateLabel.querySelector('.kc-req') ? ' ' : '');
+			}
+		}
+		if (service) service.addEventListener('change', syncService);
+		syncService();
+		if (dateInput && retInput) {
+			dateInput.addEventListener('change', function () { retInput.min = dateInput.value || retInput.min; });
+		}
+
+		function clearErrors() {
+			form.querySelectorAll('.kc-form__field').forEach(function (f) {
+				f.classList.remove('is-invalid');
+				var e = f.querySelector('.kc-form__error');
+				if (e) { e.hidden = true; e.textContent = ''; }
+			});
+			err.hidden = true;
+		}
+
+		function showErrors(fields) {
+			var first = null;
+			Object.keys(fields || {}).forEach(function (k) {
+				var f = form.querySelector('[data-field="' + k + '"]');
+				if (!f) return;
+				f.classList.add('is-invalid');
+				var e = f.querySelector('.kc-form__error');
+				if (e) { e.textContent = fields[k]; e.hidden = false; }
+				if (!first) first = f;
+			});
+			if (first) {
+				var input = first.querySelector('input, select, textarea');
+				if (input) input.focus({ preventScroll: true });
+				first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+			}
+		}
+
+		form.addEventListener('submit', function (ev) {
+			ev.preventDefault();
+			clearErrors();
+			var label = submit.textContent;
+			submit.disabled = true;
+			submit.textContent = form.dataset.sending || label;
+			var body = new FormData(form);
+			(window.kcPreviewFetch || fetch)(ajaxUrl, { method: 'POST', body: body, credentials: 'same-origin' })
+				.then(function (r) { return r.json().catch(function () { return { success: false, data: {} }; }); })
+				.then(function (res) {
+					if (res && res.success) {
+						form.classList.add('is-sent');
+						ok.hidden = false;
+						ok.scrollIntoView({ block: 'center', behavior: 'smooth' });
+						form.dispatchEvent(new CustomEvent('kc:booking-sent', { bubbles: true, detail: res.data }));
+						return;
+					}
+					var d = (res && res.data) || {};
+					err.textContent = d.message || form.dataset.error;
+					err.hidden = false;
+					showErrors(d.fields);
+				})
+				.catch(function () {
+					err.textContent = form.dataset.error;
+					err.hidden = false;
+				})
+				.then(function () {
+					submit.disabled = false;
+					submit.textContent = label;
+				});
+		});
+	}
+
+	/* ---------- sticky header shadow ---------- */
+	function initSticky() {
+		var head = document.querySelector('#masthead');
+		if (!head || !head.querySelector('.kc-sticky-yes')) return;
+		var on = false;
+		function check() {
+			var y = window.scrollY > 8;
+			if (y !== on) { on = y; head.classList.toggle('kc-is-stuck', on); }
+		}
+		window.addEventListener('scroll', check, { passive: true });
+		check();
+	}
+
+	function initAll(scope) {
+		scope = scope || document;
+		scope.querySelectorAll('.kc-concept-grid').forEach(initConceptGrid);
+		scope.querySelectorAll('[data-kc-products]').forEach(initProductGrid);
+		scope.querySelectorAll('[data-kc-booking]').forEach(initBookingForm);
+	}
+
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { initAll(); initSticky(); });
+	else { initAll(); initSticky(); }
+
+	// Elementor editor preview re-renders widgets: re-bind them.
+	window.addEventListener('elementor/frontend/init', function () {
+		if (!window.elementorFrontend || !window.elementorFrontend.hooks) return;
+		['kc-concept-grid', 'kc-product-grid', 'kc-booking-form'].forEach(function (name) {
+			window.elementorFrontend.hooks.addAction('frontend/element_ready/' + name + '.default', function ($el) {
+				initAll($el[0]);
+			});
+		});
+	});
+})();
